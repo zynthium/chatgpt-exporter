@@ -179,7 +179,7 @@ describe('exportAllToTavern', () => {
 
         expect(downloadFile).toHaveBeenCalledTimes(1)
         const [zipName, mimeType, blob] = downloadFile.mock.calls[0]
-        expect(zipName).toBe('chatgpt-export-tavern.zip')
+        expect(zipName).toBe('chatgpt-export-tavern-no-project.zip')
         expect(mimeType).toBe('application/zip')
 
         const zip = await JSZip.loadAsync(await blob.arrayBuffer())
@@ -203,7 +203,7 @@ describe('exportAllToTavern', () => {
         await exportAllToTavern('{title}', [first, second], undefined, 'My Project', 2, 3)
 
         const [zipName, , blob] = downloadFile.mock.calls[0]
-        expect(zipName).toBe('chatgpt-export-tavern-project-my-project-part-02-of-03.zip')
+        expect(zipName).toBe('chatgpt-export-tavern-project-My-Project-part-02-of-03.zip')
         const zip = await JSZip.loadAsync(await blob.arrayBuffer())
         expect(Object.keys(zip.files).sort()).toEqual([
             'Same_Title (1).tavern.jsonl',

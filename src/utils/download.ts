@@ -23,10 +23,11 @@ export function downloadUrl(filename: string, url: string) {
 }
 
 export function normalizeProjectName(projectName: string) {
-    return projectName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
+    return sanitizeFileName(projectName)
+        .trim()
+        .replace(/\s+/g, '-')
         .replace(/^-+|-+$/g, '')
+        || 'project'
 }
 
 export interface PartInfo {
@@ -45,7 +46,7 @@ export function buildZipFileName(format: string, projectName?: string, partInfo?
     if (projectName) {
         return `chatgpt-export-${format}-project-${normalizeProjectName(projectName)}${suffix}.zip`
     }
-    return `chatgpt-export-${format}${suffix}.zip`
+    return `chatgpt-export-${format}-no-project${suffix}.zip`
 }
 
 export function buildJsonBatchFileName(projectName?: string, partInfo?: PartInfo) {
@@ -53,7 +54,7 @@ export function buildJsonBatchFileName(projectName?: string, partInfo?: PartInfo
     if (projectName) {
         return `chatgpt-export-project-${normalizeProjectName(projectName)}${suffix}.json`
     }
-    return `chatgpt-export${suffix}.json`
+    return `chatgpt-export-no-project${suffix}.json`
 }
 
 export function getFileNameWithFormat(format: string, ext: string, {
