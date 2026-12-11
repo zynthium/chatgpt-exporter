@@ -26,6 +26,14 @@ export default defineConfig({
                     'zh-TW': packageJson['description:zh-TW'],
                 },
                 'license': packageJson.license,
+                // This fork is installed and updated straight from this repo:
+                // Tampermonkey checks updateURL for newer builds.
+                'downloadURL': 'https://raw.githubusercontent.com/zynthium/chatgpt-exporter/master/dist/chatgpt.user.js',
+                'updateURL': 'https://raw.githubusercontent.com/zynthium/chatgpt-exporter/master/dist/chatgpt.user.js',
+                // Fork builds append a build number to the upstream version they
+                // are based on, so managers see them as newer than that release.
+                // Bump the last number for every fork dist build.
+                'version': '2.42.1.1',
                 'match': [
                     'https://chat.openai.com/',
                     // support https://chat.openai.com/?model={model}
