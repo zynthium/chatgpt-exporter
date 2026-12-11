@@ -1,6 +1,6 @@
 import type JSZip from 'jszip'
 import { fetchConversation, getCurrentChatId, getCurrentProjectContext, getFileAttachmentNames, getFileAttachments, processConversation, shouldSkipMessageInExport, withImageAssets } from '../api'
-import { KEY_PROMPT_HEADINGS_ENABLED, KEY_SOURCES_ENABLED, KEY_THINKING_ENABLED, KEY_TIMESTAMP_24H, KEY_TIMESTAMP_ENABLED, KEY_TIMESTAMP_MARKDOWN, baseUrl } from '../constants'
+import { KEY_MARKDOWN_CONVERSATION_METADATA_FIELDS, KEY_MARKDOWN_MESSAGE_METADATA_FIELDS, KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED, KEY_PROMPT_HEADINGS_ENABLED, KEY_SOURCES_ENABLED, KEY_THINKING_ENABLED, KEY_TIMESTAMP_24H, KEY_TIMESTAMP_ENABLED, KEY_TIMESTAMP_MARKDOWN, baseUrl } from '../constants'
 import i18n from '../i18n'
 import { checkIfConversationStarted } from '../page'
 import { checkIfTemporaryChatIsExportable } from '../temporaryChat'
@@ -14,6 +14,7 @@ import { protectMath } from '../utils/latex'
 import { escapeMarkdownText, fromMarkdown, getPromptTitle, nestHeadings, nestHeadingsInSource, toMarkdown } from '../utils/markdown'
 import { ScriptStorage } from '../utils/storage'
 import { standardizeLineBreaks } from '../utils/text'
+import { unixTimestampToISOString } from '../utils/utils'
 import { transformAuthor } from '../utils/author'
 import type { ApiConversation, ApiConversationWithId, Citation, ConversationNodeMessage, ConversationResult, ThinkingContent } from '../api'
 import type { ConversationFiles, SkippedFile } from '../utils/conversationFiles'
@@ -21,6 +22,8 @@ import type { BatchExportResult, ExportTarget } from '../utils/exportTarget'
 import type { ExportMeta, ImageMode } from '../ui/SettingContext'
 import type { PartInfo } from '../utils/download'
 import { getMetaVariables, resolveMetaList } from './meta'
+import { DEFAULT_MARKDOWN_CONVERSATION_METADATA_FIELDS, DEFAULT_MARKDOWN_MESSAGE_METADATA_FIELDS, MARKDOWN_CONVERSATION_METADATA_FIELDS, MARKDOWN_MESSAGE_METADATA_FIELDS, MARKDOWN_METADATA_SCHEMA } from './markdownMetadata'
+import type { MarkdownConversationMetadataField, MarkdownMessageMetadataField } from './markdownMetadata'
 
 /** Omitted images skip the download, the other modes need the image data */
 function loadImages<T extends ApiConversation>(conversation: T, imageMode: ImageMode): Promise<T> {
@@ -141,21 +144,29 @@ function conversationToMarkdown(conversation: ConversationResult, metaList: Expo
 
     const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, source, undefined, project))
         .map(([name, val]) => `${name}: ${val}`)
-    const frontMatter = _metaList.length > 0
-        ? `---\n${_metaList.join('\n')}\n---\n\n`
-        : ''
 
     const enableTimestamp = ScriptStorage.get<boolean>(KEY_TIMESTAMP_ENABLED) ?? false
     const timeStampMarkdown = ScriptStorage.get<boolean>(KEY_TIMESTAMP_MARKDOWN) ?? false
     const timeStamp24H = ScriptStorage.get<boolean>(KEY_TIMESTAMP_24H) ?? false
     const enableSources = ScriptStorage.get<boolean>(KEY_SOURCES_ENABLED) ?? true
     const enablePromptHeadings = ScriptStorage.get<boolean>(KEY_PROMPT_HEADINGS_ENABLED) ?? false
+    const enableStructuredMetadata = ScriptStorage.get<boolean>(KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED) ?? true
+    const conversationMetadataFields = ScriptStorage.get<MarkdownConversationMetadataField[]>(KEY_MARKDOWN_CONVERSATION_METADATA_FIELDS) ?? DEFAULT_MARKDOWN_CONVERSATION_METADATA_FIELDS
+    const messageMetadataFields = ScriptStorage.get<MarkdownMessageMetadataField[]>(KEY_MARKDOWN_MESSAGE_METADATA_FIELDS) ?? DEFAULT_MARKDOWN_MESSAGE_METADATA_FIELDS
+
+    const projectName = project?.projectName ?? 'no-project'
+    const projectId = project?.projectId ?? 'no-project'
+    const structuredFrontMatter = enableStructuredMetadata
+        ? metadataToFrontMatterLines(pickConversationMetadata(conversation, source, projectName, projectId, conversationMetadataFields))
+        : []
+    const frontMatter = buildFrontMatter([..._metaList, ...structuredFrontMatter])
     // Same placeholder as the text export
     const renderImage = imageMode === 'omit'
         ? () => '[image]'
         : (src: string) => `![image](${src})`
 
     let promptCount = 0
+    let messageIndex = 0
     const content = conversationNodes.map(({ message, thinking }) => {
         if (!message || !message.content) return null
 
@@ -219,13 +230,115 @@ function conversationToMarkdown(conversation: ConversationResult, metaList: Expo
                 : `- 📎 ${name}`)
             .join('\n')
         const attachmentsBlock = attachments ? `\n\n${attachments}` : ''
+        const metadataComment = enableStructuredMetadata
+            ? `${messageMetadataComment(message, messageIndex, author, messageMetadataFields)}\n`
+            : ''
+        messageIndex += 1
 
-        return `${header}${timestampHtml}${thinkingBlock}${content}${attachmentsBlock}`
+        return `${metadataComment}${header}${timestampHtml}${thinkingBlock}${content}${attachmentsBlock}`
     }).filter(Boolean).join('\n\n')
 
     const markdown = `${frontMatter}# ${title}\n\n${content}`
 
     return markdown
+}
+
+const MARKDOWN_MESSAGE_METADATA_MARKER = 'chatgpt-exporter:message'
+
+function buildFrontMatter(lines: string[]) {
+    return lines.length > 0
+        ? `---\n${lines.join('\n')}\n---\n\n`
+        : ''
+}
+
+function metadataToFrontMatterLines(metadata: Record<string, unknown>) {
+    return Object.entries(metadata).map(([key, value]) => `${key}: ${toYamlScalar(value)}`)
+}
+
+function toYamlScalar(value: unknown): string {
+    if (value === null || value === undefined) return 'null'
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+
+    return JSON.stringify(String(value))
+}
+
+function pickConversationMetadata(
+    conversation: ConversationResult,
+    source: string,
+    projectName: string,
+    projectId: string,
+    conversationMetadataFields: MarkdownConversationMetadataField[],
+) {
+    const values: Record<MarkdownConversationMetadataField, string | null> = {
+        schema: MARKDOWN_METADATA_SCHEMA,
+        conversation_id: conversation.id,
+        title: conversation.title,
+        project_id: normalizeProjectMetadataValue(projectId),
+        project_name: normalizeProjectMetadataValue(projectName),
+        source,
+        model: conversation.model,
+        model_name: conversation.modelSlug,
+        create_time: unixTimestampToISOString(conversation.createTime),
+        update_time: unixTimestampToISOString(conversation.updateTime),
+    }
+
+    return pickMetadata(values, MARKDOWN_CONVERSATION_METADATA_FIELDS.filter(field => conversationMetadataFields.includes(field)))
+}
+
+function normalizeProjectMetadataValue(value: string): string | null {
+    if (!value || value === 'no-project') return null
+
+    return value
+}
+
+function messageMetadataComment(
+    message: ConversationNodeMessage,
+    index: number,
+    author: string,
+    messageMetadataFields: MarkdownMessageMetadataField[],
+): string {
+    const metadata = pickMessageMetadata(message, index, author, messageMetadataFields)
+
+    return buildMetadataComment(metadata)
+}
+
+function pickMessageMetadata(
+    message: ConversationNodeMessage,
+    index: number,
+    author: string,
+    messageMetadataFields: MarkdownMessageMetadataField[],
+) {
+    const values: Record<MarkdownMessageMetadataField, string | number | null | undefined> = {
+        index,
+        id: message.id,
+        role: message.author.role,
+        author,
+        model_slug: message.metadata?.model_slug ?? null,
+        content_type: message.content.content_type,
+        create_time: message.create_time ? unixTimestampToISOString(message.create_time) : null,
+        update_time: message.update_time ? unixTimestampToISOString(message.update_time) : null,
+        recipient: message.recipient,
+        status: message.status,
+    }
+
+    return pickMetadata(values, MARKDOWN_MESSAGE_METADATA_FIELDS.filter(field => messageMetadataFields.includes(field)))
+}
+
+function pickMetadata<T extends string, V>(
+    values: Record<T, V>,
+    fields: T[],
+) {
+    return fields.reduce<Partial<Record<T, V>>>((metadata, field) => {
+        if (fields.includes(field)) metadata[field] = values[field]
+
+        return metadata
+    }, {})
+}
+
+function buildMetadataComment(metadata: Record<string, unknown>): string {
+    const json = JSON.stringify(metadata).replaceAll('--', '\\u002d\\u002d')
+
+    return `<!-- ${MARKDOWN_MESSAGE_METADATA_MARKER} ${json} -->`
 }
 
 /**

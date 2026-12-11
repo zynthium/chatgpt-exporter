@@ -6,6 +6,9 @@ import {
     KEY_FILENAME_FORMAT,
     KEY_FILES_ENABLED,
     KEY_IMAGE_MODE,
+    KEY_MARKDOWN_CONVERSATION_METADATA_FIELDS,
+    KEY_MARKDOWN_MESSAGE_METADATA_FIELDS,
+    KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED,
     KEY_META_ENABLED,
     KEY_META_LIST,
     KEY_PROMPT_HEADINGS_ENABLED,
@@ -16,7 +19,9 @@ import {
     KEY_TIMESTAMP_HTML,
     KEY_TIMESTAMP_MARKDOWN,
 } from '../constants'
+import { DEFAULT_MARKDOWN_CONVERSATION_METADATA_FIELDS, DEFAULT_MARKDOWN_MESSAGE_METADATA_FIELDS } from '../exporter/markdownMetadata'
 import { useGMStorage } from '../hooks/useGMStorage'
+import type { MarkdownConversationMetadataField, MarkdownMessageMetadataField } from '../exporter/markdownMetadata'
 
 const defaultFormat = 'ChatGPT-{title}'
 const defaultExportAllLimit = 200
@@ -55,6 +60,12 @@ const SettingContext = createContext({
     setEnableMeta: (_: boolean) => {},
     exportMetaList: defaultExportMetaList,
     setExportMetaList: (_: ExportMeta[]) => {},
+    enableMarkdownStructuredMetadata: true,
+    setEnableMarkdownStructuredMetadata: (_: boolean) => {},
+    markdownConversationMetadataFields: DEFAULT_MARKDOWN_CONVERSATION_METADATA_FIELDS,
+    setMarkdownConversationMetadataFields: (_: MarkdownConversationMetadataField[]) => {},
+    markdownMessageMetadataFields: DEFAULT_MARKDOWN_MESSAGE_METADATA_FIELDS,
+    setMarkdownMessageMetadataFields: (_: MarkdownMessageMetadataField[]) => {},
     enableThinking: false,
     setEnableThinking: (_: boolean) => {},
     enableSources: true,
@@ -81,6 +92,9 @@ export const SettingProvider: FC = ({ children }) => {
     const [enableMeta, setEnableMeta] = useGMStorage(KEY_META_ENABLED, false)
 
     const [exportMetaList, setExportMetaList] = useGMStorage(KEY_META_LIST, defaultExportMetaList)
+    const [enableMarkdownStructuredMetadata, setEnableMarkdownStructuredMetadata] = useGMStorage(KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED, true)
+    const [markdownConversationMetadataFields, setMarkdownConversationMetadataFields] = useGMStorage(KEY_MARKDOWN_CONVERSATION_METADATA_FIELDS, DEFAULT_MARKDOWN_CONVERSATION_METADATA_FIELDS)
+    const [markdownMessageMetadataFields, setMarkdownMessageMetadataFields] = useGMStorage(KEY_MARKDOWN_MESSAGE_METADATA_FIELDS, DEFAULT_MARKDOWN_MESSAGE_METADATA_FIELDS)
     const [enableThinking, setEnableThinking] = useGMStorage(KEY_THINKING_ENABLED, false)
     const [enableSources, setEnableSources] = useGMStorage(KEY_SOURCES_ENABLED, true)
     const [enablePromptHeadings, setEnablePromptHeadings] = useGMStorage(KEY_PROMPT_HEADINGS_ENABLED, false)
@@ -93,6 +107,9 @@ export const SettingProvider: FC = ({ children }) => {
         setEnableTimestamp(false)
         setEnableMeta(false)
         setExportMetaList(defaultExportMetaList)
+        setEnableMarkdownStructuredMetadata(true)
+        setMarkdownConversationMetadataFields(DEFAULT_MARKDOWN_CONVERSATION_METADATA_FIELDS)
+        setMarkdownMessageMetadataFields(DEFAULT_MARKDOWN_MESSAGE_METADATA_FIELDS)
         setEnableThinking(false)
         setEnableSources(true)
         setEnablePromptHeadings(false)
@@ -104,6 +121,9 @@ export const SettingProvider: FC = ({ children }) => {
         setEnableTimestamp,
         setEnableMeta,
         setExportMetaList,
+        setEnableMarkdownStructuredMetadata,
+        setMarkdownConversationMetadataFields,
+        setMarkdownMessageMetadataFields,
         setEnableThinking,
         setEnableSources,
         setEnablePromptHeadings,
@@ -129,6 +149,12 @@ export const SettingProvider: FC = ({ children }) => {
         setEnableMeta,
         exportMetaList,
         setExportMetaList,
+        enableMarkdownStructuredMetadata,
+        setEnableMarkdownStructuredMetadata,
+        markdownConversationMetadataFields,
+        setMarkdownConversationMetadataFields,
+        markdownMessageMetadataFields,
+        setMarkdownMessageMetadataFields,
 
         enableThinking,
         setEnableThinking,
@@ -160,6 +186,12 @@ export const SettingProvider: FC = ({ children }) => {
         setEnableMeta,
         exportMetaList,
         setExportMetaList,
+        enableMarkdownStructuredMetadata,
+        setEnableMarkdownStructuredMetadata,
+        markdownConversationMetadataFields,
+        setMarkdownConversationMetadataFields,
+        markdownMessageMetadataFields,
+        setMarkdownMessageMetadataFields,
         enableThinking,
         setEnableThinking,
         enableSources,

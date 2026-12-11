@@ -28,7 +28,7 @@ vi.mock('../src/utils/download', async importOriginal => ({
 }))
 
 const { exportAllToMarkdown } = await import('../src/exporter/markdown')
-const { KEY_PROMPT_HEADINGS_ENABLED, KEY_THINKING_ENABLED } = await import('../src/constants')
+const { KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED, KEY_PROMPT_HEADINGS_ENABLED, KEY_THINKING_ENABLED } = await import('../src/constants')
 
 function conversation(messages: Array<{ role: string, content: unknown, metadata?: unknown }>): ApiConversationWithId {
     const ids = messages.map((_, i) => `m${i}`)
@@ -68,6 +68,8 @@ const chat = conversation([
 describe('prompt headings in Markdown exports', () => {
     beforeEach(() => {
         settings.clear()
+        // These tests pin the heading structure only; structured metadata is covered in project-export.test.ts.
+        settings.set(KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED, false)
     })
 
     it('keeps You and ChatGPT as headings by default', async () => {

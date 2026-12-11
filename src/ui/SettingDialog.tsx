@@ -1,4 +1,5 @@
 import { baseUrl } from '../constants'
+import { MARKDOWN_CONVERSATION_METADATA_FIELDS, MARKDOWN_MESSAGE_METADATA_FIELDS } from '../exporter/markdownMetadata'
 import { useTitle } from '../hooks/useTitle'
 import { LOCALES, useTranslation } from '../i18n'
 import { getChatIdFromUrl } from '../page'
@@ -6,7 +7,9 @@ import { getFileNameWithFormat } from '../utils/download'
 import { sanitizeTitle } from '../utils/filename'
 import { timestamp as _timestamp, dateStr, unixTimestampToISOString } from '../utils/utils'
 import type { FC } from '../type'
+import type { MarkdownConversationMetadataField, MarkdownMessageMetadataField } from '../exporter/markdownMetadata'
 import type { ImageMode } from './SettingContext'
+import { CheckBox } from './CheckBox'
 import { Dialog } from './Dialog'
 import { IconCross, IconTrash } from './Icons'
 import { useSettingContext } from './SettingContext'
@@ -15,6 +18,39 @@ import './SettingDialog.css'
 
 function Variable({ name, title }: { name: string, title: string }) {
     return <strong className="ce-variable" title={title}>{name}</strong>
+}
+
+function MetadataFieldSelector<T extends string>({
+    title,
+    fields,
+    selected,
+    onChange,
+}: {
+    title: string
+    fields: readonly T[]
+    selected: T[]
+    onChange: (fields: T[]) => void
+}) {
+    return (
+        <div className="ce-metadata-field-group">
+            <div className="ce-metadata-field-title">{title}</div>
+            <div className="ce-metadata-fields">
+                {fields.map(field => (
+                    <CheckBox
+                        key={field}
+                        label={field}
+                        checked={selected.includes(field)}
+                        onCheckedChange={(checked) => {
+                            // Keep the stored selection in canonical field order
+                            onChange(checked
+                                ? fields.filter(f => f === field || selected.includes(f))
+                                : selected.filter(x => x !== field))
+                        }}
+                    />
+                ))}
+            </div>
+        </div>
+    )
 }
 
 interface SettingDialogProps {
@@ -35,6 +71,9 @@ export const SettingDialog: FC<SettingDialogProps> = ({
         enableTimestampMarkdown, setEnableTimestampMarkdown,
         enableMeta, setEnableMeta,
         exportMetaList, setExportMetaList,
+        enableMarkdownStructuredMetadata, setEnableMarkdownStructuredMetadata,
+        markdownConversationMetadataFields, setMarkdownConversationMetadataFields,
+        markdownMessageMetadataFields, setMarkdownMessageMetadataFields,
         enableThinking, setEnableThinking,
         enableSources, setEnableSources,
         enablePromptHeadings, setEnablePromptHeadings,
@@ -339,6 +378,36 @@ export const SettingDialog: FC<SettingDialogProps> = ({
                         </div>
                         <div className="ce-setting-control">
                             <Toggle label="" checked={enableMeta} onCheckedUpdate={setEnableMeta} />
+                        </div>
+                    </div>
+                    <div className="ce-setting-card">
+                        <div>
+                            <dt className="ce-setting-title">
+                                {t('Markdown Structured Metadata')}
+                            </dt>
+                            <dd className="ce-setting-desc">
+                                {t('Markdown Structured Metadata Description')}
+
+                                {enableMarkdownStructuredMetadata && (
+                                    <>
+                                        <MetadataFieldSelector<MarkdownConversationMetadataField>
+                                            title={t('Conversation Fields')}
+                                            fields={MARKDOWN_CONVERSATION_METADATA_FIELDS}
+                                            selected={markdownConversationMetadataFields}
+                                            onChange={setMarkdownConversationMetadataFields}
+                                        />
+                                        <MetadataFieldSelector<MarkdownMessageMetadataField>
+                                            title={t('Message Fields')}
+                                            fields={MARKDOWN_MESSAGE_METADATA_FIELDS}
+                                            selected={markdownMessageMetadataFields}
+                                            onChange={setMarkdownMessageMetadataFields}
+                                        />
+                                    </>
+                                )}
+                            </dd>
+                        </div>
+                        <div className="ce-setting-control">
+                            <Toggle label="" checked={enableMarkdownStructuredMetadata} onCheckedUpdate={setEnableMarkdownStructuredMetadata} />
                         </div>
                     </div>
                 </dl>

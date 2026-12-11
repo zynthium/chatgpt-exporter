@@ -49,6 +49,7 @@ vi.mock('../src/api', async importOriginal => ({
 const { buildJsonBatchFileName, buildZipFileName, getFileNameWithFormat, normalizeProjectName } = await import('../src/utils/download')
 const { exportAllToMarkdown, exportToMarkdown } = await import('../src/exporter/markdown')
 const { exportAllToHtml } = await import('../src/exporter/html')
+const { KEY_MARKDOWN_CONVERSATION_METADATA_FIELDS, KEY_MARKDOWN_MESSAGE_METADATA_FIELDS, KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED } = await import('../src/constants')
 
 afterEach(() => {
     downloadFile.mockClear()
@@ -234,5 +235,66 @@ describe('per-message model slug in HTML exports', () => {
         expect(content).toContain('data-model-slug="x&quot;&gt;')
         expect(content).toContain('x&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;')
         expect(content).not.toContain('<script>alert(1)')
+    })
+})
+
+function parseMessageComments(content: string): Array<Record<string, unknown>> {
+    return [...content.matchAll(/<!-- chatgpt-exporter:message (\{.*?\}) -->/g)]
+        .map(match => JSON.parse(match[1]) as Record<string, unknown>)
+}
+
+describe('markdown structured metadata', () => {
+    const chat = () => conversation([
+        { role: 'user', content: { content_type: 'text', parts: ['Hello'] }, create_time: 1700000000 },
+        { role: 'assistant', content: { content_type: 'text', parts: ['Hi'] }, metadata: { model_slug: 'gpt-5-2' }, create_time: 1700000010 },
+    ])
+
+    it('writes default conversation fields to the front matter and per-message metadata', async () => {
+        const { content } = await exportMarkdownFile('{title}', chat())
+
+        expect(content.startsWith('---\n')).toBe(true)
+        expect(content).toContain('schema: "chatgpt-exporter-markdown-v1"')
+        expect(content).toContain('conversation_id: "chat-id"')
+        expect(content).toContain('title: "Chat"')
+        expect(content).toContain('project_id: null')
+        expect(content).toContain('project_name: null')
+        expect(content).toContain('source: "https://chatgpt.com/c/chat-id"')
+
+        const comments = parseMessageComments(content)
+        expect(comments).toHaveLength(2)
+        expect(comments[0]).toMatchObject({ index: 0, id: 'm0', role: 'user', model_slug: null })
+        expect(comments[1]).toMatchObject({ index: 1, id: 'm1', role: 'assistant', model_slug: 'gpt-5-2', content_type: 'text' })
+    })
+
+    it('writes the project into the structured front matter', async () => {
+        const { content } = await exportMarkdownFile('{title}', chat(), undefined, 'My Project', 'g-p-123')
+
+        expect(content).toContain('project_id: "g-p-123"')
+        expect(content).toContain('project_name: "My Project"')
+    })
+
+    it('can be turned off without affecting user metadata', async () => {
+        storageMap.set(KEY_MARKDOWN_STRUCTURED_METADATA_ENABLED, false)
+
+        const { content } = await exportMarkdownFile('{title}', chat(), [{ name: 'title', value: '{title}' }])
+
+        expect(content).toContain('title: Chat')
+        expect(content).not.toContain('schema:')
+        expect(content).not.toContain('chatgpt-exporter:message')
+    })
+
+    it('only writes the selected fields', async () => {
+        storageMap.set(KEY_MARKDOWN_CONVERSATION_METADATA_FIELDS, ['title'])
+        storageMap.set(KEY_MARKDOWN_MESSAGE_METADATA_FIELDS, ['model_slug'])
+
+        const { content } = await exportMarkdownFile('{title}', chat())
+
+        expect(content).toContain('title: "Chat"')
+        expect(content).not.toContain('schema:')
+        expect(content).not.toContain('conversation_id:')
+        expect(parseMessageComments(content)).toEqual([
+            { model_slug: null },
+            { model_slug: 'gpt-5-2' },
+        ])
     })
 })
