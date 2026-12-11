@@ -52,7 +52,9 @@ export const SettingDialog: FC<SettingDialogProps> = ({
     const now = Date.now() / 1000
     const createTime = now
     const updateTime = now
-    const preview = getFileNameWithFormat(format, '{ext}', { title, chatId, createTime, updateTime })
+    const projectId = 'no-project'
+    const projectName = 'no-project'
+    const preview = getFileNameWithFormat(format, '{ext}', { title, chatId, createTime, updateTime, projectId, projectName })
 
     const source = `${baseUrl}/${chatId}`
 
@@ -97,6 +99,10 @@ export const SettingDialog: FC<SettingDialogProps> = ({
                                     <Variable name="{timestamp}" title={timestamp} />
                                     ,{' '}
                                     <Variable name="{chat_id}" title={chatId} />
+                                    ,{' '}
+                                    <Variable name="{project_id}" title={projectId} />
+                                    ,{' '}
+                                    <Variable name="{project_name}" title={projectName} />
                                     ,{' '}
                                     <Variable name="{create_time}" title={unixTimestampToISOString(createTime)} />
                                     ,{' '}
@@ -277,6 +283,10 @@ export const SettingDialog: FC<SettingDialogProps> = ({
                                             <Variable name="{model}" title="ChatGPT-3.5" />
                                             ,{' '}
                                             <Variable name="{model_name}" title="text-davinci-002-render-sha" />
+                                            ,{' '}
+                                            <Variable name="{project_id}" title={projectId} />
+                                            ,{' '}
+                                            <Variable name="{project_name}" title={projectName} />
                                             ,{' '}
                                             <Variable name="{create_time}" title="2023-04-10T21:45:35.027Z" />
                                             ,{' '}

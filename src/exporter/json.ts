@@ -62,7 +62,7 @@ export async function exportToTavern(fileNameFormat: string) {
     return true
 }
 
-export async function exportAllToTavern(fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
+export async function exportAllToTavern(fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget, projectId?: string): Promise<BatchExportResult> {
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
         ? { part: partIndex, total: totalParts }
         : undefined
@@ -79,6 +79,8 @@ export async function exportAllToTavern(fileNameFormat: string, apiConversations
                 chatId: conversation.id,
                 createTime: conversation.createTime,
                 updateTime: conversation.updateTime,
+                projectId: projectId ?? 'no-project',
+                projectName: projectName ?? 'no-project',
             })
             return {
                 fileName,
@@ -111,7 +113,7 @@ export async function exportToOoba(fileNameFormat: string) {
 }
 
 // One file holds the whole batch, so it cannot go into a folder: a partial batch would replace a full one.
-export async function exportAllToOfficialJson(_fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, _target?: ExportTarget): Promise<BatchExportResult> {
+export async function exportAllToOfficialJson(_fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, _target?: ExportTarget, _projectId?: string): Promise<BatchExportResult> {
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
         ? { part: partIndex, total: totalParts }
         : undefined
@@ -121,7 +123,7 @@ export async function exportAllToOfficialJson(_fileNameFormat: string, apiConver
     return { succeeded: apiConversations, failed: [] }
 }
 
-export async function exportAllToJson(fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
+export async function exportAllToJson(fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget, projectId?: string): Promise<BatchExportResult> {
     const extractImages = getImageMode() === 'files'
     const filesEnabled = getFilesEnabled()
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
@@ -146,6 +148,8 @@ export async function exportAllToJson(fileNameFormat: string, apiConversations: 
                 chatId: prepared.id,
                 createTime: prepared.create_time,
                 updateTime: prepared.update_time,
+                projectId: projectId ?? 'no-project',
+                projectName: projectName ?? 'no-project',
             })
             return {
                 fileName,

@@ -66,6 +66,8 @@ export function getFileNameWithFormat(format: string, ext: string, {
     // milliseconds which results in an invalid far future date.
     createTime = Math.floor(Date.now() / 1000),
     updateTime = Math.floor(Date.now() / 1000),
+    projectId = 'no-project',
+    projectName = 'no-project',
 } = {}) {
     // ISO timestamps contain `:`, which Windows and Chromium's folder export reject
     const _createTime = unixTimestampToISOString(createTime).replace(/:/g, '-')
@@ -77,6 +79,8 @@ export function getFileNameWithFormat(format: string, ext: string, {
         .replaceAll('{date}', () => _date)
         .replaceAll('{timestamp}', () => _timestamp)
         .replaceAll('{chat_id}', () => chatId)
+        .replaceAll('{project_id}', () => projectId)
+        .replaceAll('{project_name}', () => projectName)
         .replaceAll('{create_time}', () => _createTime)
         .replaceAll('{update_time}', () => _updateTime)
 

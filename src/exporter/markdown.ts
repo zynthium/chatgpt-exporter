@@ -70,13 +70,17 @@ export async function exportToMarkdown(fileNameFormat: string, metaList: ExportM
     return true
 }
 
-export async function exportAllToMarkdown(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
+export async function exportAllToMarkdown(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget, projectId?: string): Promise<BatchExportResult> {
     const enableThinking = ScriptStorage.get<boolean>(KEY_THINKING_ENABLED) ?? false
     const imageMode = getImageMode()
     const filesEnabled = getFilesEnabled()
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
         ? { part: partIndex, total: totalParts }
         : undefined
+    const projectContext = {
+        projectId: projectId ?? 'no-project',
+        projectName: projectName ?? 'no-project',
+    }
 
     return runBatchExport({
         conversations: apiConversations,
@@ -97,10 +101,12 @@ export async function exportAllToMarkdown(fileNameFormat: string, apiConversatio
                 chatId: conversation.id,
                 createTime: conversation.createTime,
                 updateTime: conversation.updateTime,
+                projectId: projectContext.projectId,
+                projectName: projectContext.projectName,
             })
             return {
                 fileName,
-                content: conversationToMarkdown(conversation, metaList, imageMode),
+                content: conversationToMarkdown(conversation, metaList, imageMode, projectContext),
                 assets,
                 files,
                 skippedFiles,
@@ -121,11 +127,11 @@ function generateZip(zip: JSZip) {
     })
 }
 
-function conversationToMarkdown(conversation: ConversationResult, metaList: ExportMeta[] | undefined, imageMode: ImageMode) {
+function conversationToMarkdown(conversation: ConversationResult, metaList: ExportMeta[] | undefined, imageMode: ImageMode, project?: { projectId?: string, projectName?: string }) {
     const { id, title, conversationNodes } = conversation
     const source = `${baseUrl}/c/${id}`
 
-    const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, source))
+    const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, source, undefined, project))
         .map(([name, val]) => `${name}: ${val}`)
     const frontMatter = _metaList.length > 0
         ? `---\n${_metaList.join('\n')}\n---\n\n`

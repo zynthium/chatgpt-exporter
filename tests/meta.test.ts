@@ -27,6 +27,22 @@ describe('getMetaVariables', () => {
         })
         expect(variables.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}$/)
     })
+
+    it('exposes project variables, defaulting to no-project', () => {
+        expect(variables).toMatchObject({
+            project_id: 'no-project',
+            project_name: 'no-project',
+        })
+
+        const withProject = getMetaVariables(conversation, 'https://chatgpt.com/c/chat-id', '2026-09-23', {
+            projectId: 'g-p-1',
+            projectName: 'My Project',
+        })
+        expect(withProject).toMatchObject({
+            project_id: 'g-p-1',
+            project_name: 'My Project',
+        })
+    })
 })
 
 describe('resolveMetaList', () => {

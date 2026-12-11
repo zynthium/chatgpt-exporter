@@ -631,7 +631,7 @@ const DialogContent: FC<DialogContentProps> = ({ format, onClose }) => {
         const fileNameFormat = target.kind === 'folder' ? withChatId(format) : format
         let result: BatchExportResult
         try {
-            result = await callback(fileNameFormat, conversations, metaList, selectedProject?.display.name, partIndex, totalParts, target)
+            result = await callback(fileNameFormat, conversations, metaList, selectedProject?.display.name, partIndex, totalParts, target, selectedProject?.id)
         }
         catch (err) {
             const reason = formatExportError(err)

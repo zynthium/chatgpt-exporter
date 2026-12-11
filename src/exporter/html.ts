@@ -45,12 +45,16 @@ export async function exportToHtml(fileNameFormat: string, metaList: ExportMeta[
     return true
 }
 
-export async function exportAllToHtml(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
+export async function exportAllToHtml(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget, projectId?: string): Promise<BatchExportResult> {
     const userAvatar = await getUserAvatar()
     const enableThinking = ScriptStorage.get<boolean>(KEY_THINKING_ENABLED) ?? false
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
         ? { part: partIndex, total: totalParts }
         : undefined
+    const projectContext = {
+        projectId: projectId ?? 'no-project',
+        projectName: projectName ?? 'no-project',
+    }
 
     return runBatchExport({
         conversations: apiConversations,
@@ -64,16 +68,18 @@ export async function exportAllToHtml(fileNameFormat: string, apiConversations: 
                 chatId: conversation.id,
                 createTime: conversation.createTime,
                 updateTime: conversation.updateTime,
+                projectId: projectContext.projectId,
+                projectName: projectContext.projectName,
             })
             return {
                 fileName,
-                content: conversationToHtml(conversation, userAvatar, metaList),
+                content: conversationToHtml(conversation, userAvatar, metaList, projectContext),
             }
         },
     })
 }
 
-function conversationToHtml(conversation: ConversationResult, avatar: string, metaList?: ExportMeta[]) {
+function conversationToHtml(conversation: ConversationResult, avatar: string, metaList?: ExportMeta[], project?: { projectId?: string, projectName?: string }) {
     const { id, title, conversationNodes } = conversation
 
     const enableTimestamp = ScriptStorage.get<boolean>(KEY_TIMESTAMP_ENABLED) ?? false
@@ -155,7 +161,7 @@ function conversationToHtml(conversation: ConversationResult, avatar: string, me
     const lang = document.documentElement.lang ?? 'en'
     const theme = getColorScheme()
 
-    const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, source, date))
+    const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, source, date, project))
 
     return fillTemplate(templateHtml, {
         title: escapeHtml(title),
