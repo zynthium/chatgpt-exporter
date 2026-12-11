@@ -43,7 +43,7 @@
 [Install-1-image]: https://img.shields.io/badge/-Install-blue
 [Install-1-url]: https://greasyfork.org/scripts/456055-chatgpt-exporter
 [Install-2-image]: https://img.shields.io/badge/-Install-blue
-[Install-2-url]: https://raw.githubusercontent.com/pionxzh/chatgpt-exporter/master/dist/chatgpt.user.js
+[Install-2-url]: https://raw.githubusercontent.com/zynthium/chatgpt-exporter/master/dist/chatgpt.user.js
 
 > Tampermonkey için tarayıcı ayarlarınızda [`Allow User Scripts` seçeneğinin etkin olduğundan](https://www.tampermonkey.net/faq.php?q=Q209) emin olun.
 

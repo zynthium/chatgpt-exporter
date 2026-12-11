@@ -43,7 +43,7 @@
 [Install-1-image]: https://img.shields.io/badge/-Install-blue
 [Install-1-url]: https://greasyfork.org/scripts/456055-chatgpt-exporter
 [Install-2-image]: https://img.shields.io/badge/-Install-blue
-[Install-2-url]: https://raw.githubusercontent.com/pionxzh/chatgpt-exporter/master/dist/chatgpt.user.js
+[Install-2-url]: https://raw.githubusercontent.com/zynthium/chatgpt-exporter/master/dist/chatgpt.user.js
 
 > 请确认浏览器已为 Tampermonkey [开启 `Allow User Scripts`](https://www.tampermonkey.net/faq.php?q=Q209)。
 
