@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // The userscript client touches `document` at import time.
 vi.mock('vite-plugin-monkey/dist/client', () => ({ unsafeWindow: {} }))
 
-const { checkIfConversationStarted, getChatIdFromUrl } = await import('../src/page')
+const { checkIfConversationStarted, getChatIdFromUrl, getProjectIdFromUrl } = await import('../src/page')
 
 const id = '00000000-0000-0000-0000-000000000001'
 
@@ -45,6 +45,19 @@ describe('getChatIdFromUrl', () => {
     ])('%s', (path, expected) => {
         vi.stubGlobal('location', new URL(path, 'https://chatgpt.com'))
         expect(getChatIdFromUrl()).toBe(expected)
+    })
+})
+
+describe('getProjectIdFromUrl', () => {
+    it.each<[string, string | null]>([
+        [`/g/g-p-abc123/c/${id}`, 'g-p-abc123'],
+        [`/c/${id}`, null],
+        ['/g/g-p-abc123', null],
+        ['/g/', null],
+        ['/', null],
+    ])('%s', (path, expected) => {
+        vi.stubGlobal('location', new URL(path, 'https://chatgpt.com'))
+        expect(getProjectIdFromUrl()).toBe(expected)
     })
 })
 

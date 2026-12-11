@@ -1,6 +1,6 @@
 import urlcatImport from 'urlcat'
 import { apiUrl, baseUrl } from './constants'
-import { getChatIdFromUrl, getConversationFromSharePage, isSharePage, isTemporaryChat } from './page'
+import { getChatIdFromUrl, getConversationFromSharePage, getProjectIdFromUrl, isSharePage, isTemporaryChat } from './page'
 import { loadShareConversation } from './share'
 import { getTemporaryChatId } from './temporaryChat'
 import { replayCanvases } from './utils/canvas'
@@ -409,7 +409,15 @@ export interface ApiProjectInfo {
     id: string
     organization_id: string
     display: { name: string, description: string }
-    // todo: support exporting project context
+}
+
+export interface ApiProjectResponse {
+    gizmo: ApiProjectInfo
+}
+
+export interface ProjectContext {
+    projectId: string
+    projectName: string
 }
 
 interface ApiAccountsCheckAccountDetail {
@@ -499,6 +507,7 @@ const conversationsApi = (offset: number, limit: number) => urlcat(apiUrl, '/con
 const fileDownloadApi = (id: string) => urlcat(apiUrl, '/files/download/:id', { id, post_id: '', inline: false })
 const interpreterDownloadApi = (id: string, messageId: string, path: string) => urlcat(apiUrl, '/conversation/:id/interpreter/download', { id, message_id: messageId, sandbox_path: path })
 const projectsApi = (cursor: number | null) => urlcat(apiUrl, '/gizmos/snorlax/sidebar', { conversations_per_gizmo: 0, cursor })
+const projectApi = (gizmo: string) => urlcat(apiUrl, '/gizmos/:gizmo', { gizmo })
 const projectConversationsApi = (gizmo: string, cursor: string | number, limit: number) => urlcat(apiUrl, '/gizmos/:gizmo/conversations', { gizmo, cursor, limit })
 const accountsCheckApi = urlcat(apiUrl, '/accounts/check/v4-2023-04-27')
 
@@ -838,6 +847,37 @@ export async function fetchProjects(): Promise<ApiProjectInfo[]> {
     }
 
     return allItems.map(gizmo => (gizmo.gizmo.gizmo))
+}
+
+export async function fetchProject(projectId: string): Promise<ApiProjectInfo> {
+    const { gizmo } = await fetchApi<ApiProjectResponse>(projectApi(projectId))
+
+    return gizmo
+}
+
+/**
+ * The project of the conversation currently open, if its URL carries one.
+ * Falls back to the project id as the name when the detail request fails,
+ * so filename and metadata variables still identify the project.
+ */
+export async function getCurrentProjectContext(): Promise<ProjectContext | null> {
+    const projectId = getProjectIdFromUrl()
+    if (!projectId) return null
+
+    try {
+        const project = await fetchProject(projectId)
+        return {
+            projectId,
+            projectName: project.display?.name || projectId,
+        }
+    }
+    catch (error) {
+        console.error('Failed to fetch project context:', error)
+        return {
+            projectId,
+            projectName: projectId,
+        }
+    }
 }
 
 async function fetchConversations(offset = 0, limit = 20, project: string | null = null): Promise<ApiConversations> {

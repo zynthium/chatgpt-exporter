@@ -4,6 +4,11 @@ import type { ApiConversationWithId } from '../src/api'
 
 const downloadFile = vi.hoisted(() => vi.fn())
 const storageMap = vi.hoisted(() => new Map<string, unknown>())
+const singleMocks = vi.hoisted(() => ({
+    fetchConversation: vi.fn(),
+    getCurrentChatId: vi.fn(async () => 'chat-id'),
+    getCurrentProjectContext: vi.fn(async (): Promise<{ projectId: string, projectName: string } | null> => null),
+}))
 
 // The userscript client touches `document` and constants read `location` at import time.
 vi.mock('vite-plugin-monkey/dist/client', () => ({ unsafeWindow: globalThis }))
@@ -33,9 +38,16 @@ vi.mock('../src/utils/download', async importOriginal => ({
     ...await importOriginal<typeof import('../src/utils/download')>(),
     downloadFile,
 }))
+vi.mock('../src/api', async importOriginal => ({
+    ...await importOriginal<typeof import('../src/api')>(),
+    fetchConversation: singleMocks.fetchConversation,
+    getCurrentChatId: singleMocks.getCurrentChatId,
+    getCurrentProjectContext: singleMocks.getCurrentProjectContext,
+    withImageAssets: async (conversation: unknown) => conversation,
+}))
 
 const { buildJsonBatchFileName, buildZipFileName, getFileNameWithFormat, normalizeProjectName } = await import('../src/utils/download')
-const { exportAllToMarkdown } = await import('../src/exporter/markdown')
+const { exportAllToMarkdown, exportToMarkdown } = await import('../src/exporter/markdown')
 
 afterEach(() => {
     downloadFile.mockClear()
@@ -157,6 +169,36 @@ describe('exportAllToMarkdown project context', () => {
         )
 
         expect(name).toBe('no-project-Chat.md')
+        expect(content).toContain('project: no-project')
+    })
+})
+
+describe('exportToMarkdown project context', () => {
+    function setupSingleExport(context: { projectId: string, projectName: string } | null) {
+        singleMocks.fetchConversation.mockResolvedValue(conversation([
+            { role: 'user', content: { content_type: 'text', parts: ['Hello'] } },
+            { role: 'assistant', content: { content_type: 'text', parts: ['Hi'] } },
+        ]))
+        singleMocks.getCurrentProjectContext.mockResolvedValue(context)
+    }
+
+    it('uses the current project in the file name and metadata variables', async () => {
+        setupSingleExport({ projectId: 'g-p-9', projectName: 'Research' })
+
+        await exportToMarkdown('{project_name}-{title}', [{ name: 'project', value: '{project_name}' }])
+
+        const [fileName, , content] = downloadFile.mock.calls[0]
+        expect(fileName).toBe('Research-Chat.md')
+        expect(content).toContain('project: Research')
+    })
+
+    it('falls back to no-project outside a project conversation', async () => {
+        setupSingleExport(null)
+
+        await exportToMarkdown('{project_name}-{title}', [{ name: 'project', value: '{project_name}' }])
+
+        const [fileName, , content] = downloadFile.mock.calls[0]
+        expect(fileName).toBe('no-project-Chat.md')
         expect(content).toContain('project: no-project')
     })
 })

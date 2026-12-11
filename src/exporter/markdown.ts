@@ -1,5 +1,5 @@
 import type JSZip from 'jszip'
-import { fetchConversation, getCurrentChatId, getFileAttachmentNames, getFileAttachments, processConversation, shouldSkipMessageInExport, withImageAssets } from '../api'
+import { fetchConversation, getCurrentChatId, getCurrentProjectContext, getFileAttachmentNames, getFileAttachments, processConversation, shouldSkipMessageInExport, withImageAssets } from '../api'
 import { KEY_PROMPT_HEADINGS_ENABLED, KEY_SOURCES_ENABLED, KEY_THINKING_ENABLED, KEY_TIMESTAMP_24H, KEY_TIMESTAMP_ENABLED, KEY_TIMESTAMP_MARKDOWN, baseUrl } from '../constants'
 import i18n from '../i18n'
 import { checkIfConversationStarted } from '../page'
@@ -48,9 +48,17 @@ export async function exportToMarkdown(fileNameFormat: string, metaList: ExportM
     if (getFilesEnabled()) rawConversation = await saveConversationFiles(rawConversation, files, skippedFiles)
     const enableThinking = ScriptStorage.get<boolean>(KEY_THINKING_ENABLED) ?? false
     const conversation = processConversation(rawConversation, { enableThinking, canvasLabels: i18n.t })
-    const markdown = standardizeLineBreaks(conversationToMarkdown(conversation, metaList, imageMode))
+    const projectContext = await getCurrentProjectContext()
+    const markdown = standardizeLineBreaks(conversationToMarkdown(conversation, metaList, imageMode, projectContext))
 
-    const fileName = getFileNameWithFormat(fileNameFormat, 'md', { title: conversation.title, chatId, createTime: conversation.createTime, updateTime: conversation.updateTime })
+    const fileName = getFileNameWithFormat(fileNameFormat, 'md', {
+        title: conversation.title,
+        chatId,
+        createTime: conversation.createTime,
+        updateTime: conversation.updateTime,
+        projectId: projectContext?.projectId,
+        projectName: projectContext?.projectName,
+    })
     // A conversation without images or files stays a plain Markdown file
     if (assets.size === 0 && files.size === 0) {
         downloadFile(fileName, 'text/markdown', markdown)
@@ -127,7 +135,7 @@ function generateZip(zip: JSZip) {
     })
 }
 
-function conversationToMarkdown(conversation: ConversationResult, metaList: ExportMeta[] | undefined, imageMode: ImageMode, project?: { projectId?: string, projectName?: string }) {
+function conversationToMarkdown(conversation: ConversationResult, metaList: ExportMeta[] | undefined, imageMode: ImageMode, project?: { projectId?: string, projectName?: string } | null) {
     const { id, title, conversationNodes } = conversation
     const source = `${baseUrl}/c/${id}`
 

@@ -6,7 +6,7 @@ export function getMetaVariables(
     { title, model, modelSlug, createTime, updateTime }: ConversationResult,
     source: string,
     date = dateStr(),
-    project?: { projectId?: string, projectName?: string },
+    project?: { projectId?: string, projectName?: string } | null,
 ): Record<string, string> {
     return {
         title,

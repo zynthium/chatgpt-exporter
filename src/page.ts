@@ -50,6 +50,13 @@ export function getChatIdFromUrl() {
     return null
 }
 
+export function getProjectIdFromUrl() {
+    // /g/g-p-example/c/<chat id>
+    const match = location.pathname.match(/^\/g\/([a-z0-9-]+)\/c\//i)
+    if (match) return match[1]
+    return null
+}
+
 /**
  * Temporary chats are hidden from the history list and their id never reaches
  * the URL, although the conversation API still serves them once the id is

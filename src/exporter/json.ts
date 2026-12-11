@@ -1,4 +1,4 @@
-import { fetchConversation, getCurrentChatId, processConversation } from '../api'
+import { fetchConversation, getCurrentChatId, getCurrentProjectContext, processConversation } from '../api'
 import i18n from '../i18n'
 import { checkIfConversationStarted } from '../page'
 import { checkIfTemporaryChatIsExportable } from '../temporaryChat'
@@ -26,10 +26,13 @@ export async function exportToJson(fileNameFormat: string) {
 
     const chatId = await getCurrentChatId()
     const rawConversation = await fetchConversation(chatId)
+    const projectContext = await getCurrentProjectContext()
 
     const fileName = getFileNameWithFormat(fileNameFormat, 'json', {
         title: rawConversation.title || 'ChatGPT Conversation',
         chatId,
+        projectId: projectContext?.projectId,
+        projectName: projectContext?.projectName,
     })
     /**
      * The official format is just an array of the API response.
@@ -54,8 +57,14 @@ export async function exportToTavern(fileNameFormat: string) {
     const chatId = await getCurrentChatId()
     const rawConversation = await fetchConversation(chatId)
     const conversation = processConversation(rawConversation)
+    const projectContext = await getCurrentProjectContext()
 
-    const fileName = getFileNameWithFormat(`${fileNameFormat}.tavern`, 'jsonl', { title: conversation.title, chatId })
+    const fileName = getFileNameWithFormat(`${fileNameFormat}.tavern`, 'jsonl', {
+        title: conversation.title,
+        chatId,
+        projectId: projectContext?.projectId,
+        projectName: projectContext?.projectName,
+    })
     const content = convertToTavern(conversation)
     downloadFile(fileName, 'application/json-lines', content)
 
@@ -104,8 +113,14 @@ export async function exportToOoba(fileNameFormat: string) {
     const chatId = await getCurrentChatId()
     const rawConversation = await fetchConversation(chatId)
     const conversation = processConversation(rawConversation)
+    const projectContext = await getCurrentProjectContext()
 
-    const fileName = getFileNameWithFormat(`${fileNameFormat}.ooba`, 'json', { title: conversation.title, chatId })
+    const fileName = getFileNameWithFormat(`${fileNameFormat}.ooba`, 'json', {
+        title: conversation.title,
+        chatId,
+        projectId: projectContext?.projectId,
+        projectName: projectContext?.projectName,
+    })
     const content = convertToOoba(conversation)
     downloadFile(fileName, 'application/json', content)
 
