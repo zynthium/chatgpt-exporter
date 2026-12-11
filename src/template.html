@@ -64,6 +64,9 @@
             --tw-prose-links: var(--page-text);
             --tw-prose-quotes: var(--page-text);
             --meta-title: #616c77;
+            --message-model-slug-text: #4b5563;
+            --message-model-slug-bg: rgba(0,0,0,.05);
+            --message-model-slug-border: rgba(0,0,0,.08);
             --toggle-border: #e2e8f0;
         }
 
@@ -77,6 +80,9 @@
             --tw-prose-links: var(--page-text);
             --tw-prose-quotes: var(--page-text);
             --meta-title: #959faa;
+            --message-model-slug-text: #c7c7d2;
+            --message-model-slug-bg: rgba(255,255,255,.08);
+            --message-model-slug-border: rgba(255,255,255,.12);
             --toggle-border: #424242;
         }
 
@@ -528,6 +534,22 @@
         .conversation-content {
             font-size: 1rem;
             line-height: 1.5;
+        }
+
+        .message-model-slug {
+            display: inline-flex;
+            width: fit-content;
+            max-width: 100%;
+            margin-bottom: 0.5rem;
+            padding: 0.125rem 0.375rem;
+            border: 1px solid var(--message-model-slug-border);
+            border-radius: 4px;
+            overflow-wrap: anywhere;
+            color: var(--message-model-slug-text);
+            background: var(--message-model-slug-bg);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.75rem;
+            line-height: 1.2;
         }
 
         .conversation-content p {

@@ -147,14 +147,20 @@ function conversationToHtml(conversation: ConversationResult, avatar: string, me
 
         const thinkingBlock = thinking ? formatThinkingHtml(thinking) : ''
 
+        const messageModelSlug = message.metadata?.model_slug ?? ''
+        const modelSlugHtml = messageModelSlug
+            ? `<div class="message-model-slug" title="model_slug">${escapeHtml(messageModelSlug)}</div>`
+            : ''
+
         return `
-<div class="conversation-item">
+<div class="conversation-item" data-message-id="${escapeHtml(message.id)}" data-model-slug="${escapeHtml(messageModelSlug)}">
     <div class="author ${authorType}">
         ${avatarEl}
     </div>
     <div class="conversation-content-wrapper">
         ${thinkingBlock}
         <div class="conversation-content">
+            ${modelSlugHtml}
             ${content}
             ${attachmentsHtml}
         </div>

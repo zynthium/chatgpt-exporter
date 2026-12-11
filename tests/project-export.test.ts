@@ -48,6 +48,7 @@ vi.mock('../src/api', async importOriginal => ({
 
 const { buildJsonBatchFileName, buildZipFileName, getFileNameWithFormat, normalizeProjectName } = await import('../src/utils/download')
 const { exportAllToMarkdown, exportToMarkdown } = await import('../src/exporter/markdown')
+const { exportAllToHtml } = await import('../src/exporter/html')
 
 afterEach(() => {
     downloadFile.mockClear()
@@ -85,6 +86,14 @@ async function exportMarkdownFile(
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const file = Object.values(zip.files)[0]
     return { name: file.name, content: await file.async('string') }
+}
+
+async function exportHtmlContent(conv: ApiConversationWithId): Promise<string> {
+    downloadFile.mockClear()
+    await exportAllToHtml('{title}', [conv])
+    const [, , blob] = downloadFile.mock.calls[0]
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer())
+    return Object.values(zip.files)[0].async('string')
 }
 
 describe('normalizeProjectName', () => {
@@ -200,5 +209,30 @@ describe('exportToMarkdown project context', () => {
         const [fileName, , content] = downloadFile.mock.calls[0]
         expect(fileName).toBe('no-project-Chat.md')
         expect(content).toContain('project: no-project')
+    })
+})
+
+describe('per-message model slug in HTML exports', () => {
+    it('exposes the message id and model slug and renders a visible label', async () => {
+        const content = await exportHtmlContent(conversation([
+            { role: 'user', content: { content_type: 'text', parts: ['Hello'] } },
+            { role: 'assistant', content: { content_type: 'text', parts: ['Hi'] }, metadata: { model_slug: 'gpt-5-2' } },
+        ]))
+
+        expect(content).toContain('data-message-id="m1"')
+        expect(content).toContain('data-model-slug="gpt-5-2"')
+        expect(content).toContain('<div class="message-model-slug" title="model_slug">gpt-5-2</div>')
+        expect(content.match(/class="message-model-slug"/g)).toHaveLength(1)
+        expect(content).toContain('data-message-id="m0" data-model-slug=""')
+    })
+
+    it('escapes the model slug', async () => {
+        const content = await exportHtmlContent(conversation([
+            { role: 'assistant', content: { content_type: 'text', parts: ['Hi'] }, metadata: { model_slug: 'x"><script>alert(1)</script>' } },
+        ]))
+
+        expect(content).toContain('data-model-slug="x&quot;&gt;')
+        expect(content).toContain('x&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;')
+        expect(content).not.toContain('<script>alert(1)')
     })
 })
